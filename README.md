@@ -1,2 +1,3 @@
 # Empire-Earth-2-Script-Editor
 This is a Java-based software project designed to empower users and players of Empire Earth 2 (EE2) to create and edit scenario script files (.ies).
+While functional in its basic form, the core architecture is built to automatically generate complex script structures, including headers, initializations, definitions, and scenario rules (conditions and actions). The project is fully object-oriented and highly structured, featuring a dynamic system where new commands can be continuously added to an ArrayList. It is designed for scalability, allowing the tool to grow as more game commands are integrated.
