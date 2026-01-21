@@ -1,0 +1,280 @@
+RULES FOR WORLD 
+SCENARIO
+  //Objetivo 1
+  OBJECTIVE obj_CrearSoldados
+  	name		= "Crear muchos soldados"
+  	desc		= "Ganas si eliminas todas las oleadas."
+  	type		= 0
+  	//starthidden	= 1 //1 oculta el objetivo, 0 lo muestra.
+    targetlocation1x= 121
+    targetlocation1y= 46
+  END_OBJECTIVE
+
+//Objetivo 2
+OBJECTIVE obj_ConquistarTerritorio
+  	name		= "Conquistar el territorio de las oleadas."
+  	desc		= "Debes conquistar el territorio de las oleadas para evitar que se expandan."
+  	type		= 1
+  	//starthidden	= 1
+    targetlocation1x= 6
+    targetlocation1y= 139
+END_OBJECTIVE
+
+///////Informacion general del escenario.
+	name = "Supervivencia Oleadas"
+	brief = "Sobrevive 50 oleadas de enemigos!"
+victory = "Ganaste"
+loss = "Perdiste"
+	hints = "Debes crear muchos soldados para defender tu base."
+    historicalInfo="En la era digital una anomalia temporal hace que aparescan oleadas de soldados de un mundo paralelo."
+	description = "Construye tu base y defiende tu Capital del asedio infinito. Recursos iniciales altos."
+	date = "Martes 13 de enero del 2026."
+END_SCENARIO
+
+DEFINITIONS
+//Constantes
+constant string grupoTemp
+constant string cityCenterPropiedad
+constant string cinematico
+constant string AreaInicialDelCinematic
+constant string obj1
+constant string obj2
+
+
+//Variables
+cHotInt iScenarioPhase
+int territoriosDelHumano
+int Cada60SECONDS
+int iOleadaActual
+int iOleadasTotales
+string sMiCC // Nombra tu City Center en el editor como "MiCapitalCenter"
+string sAreaSpawnEnemigos // Crea un area en el editor llamada asi
+int humano
+END_DEFINITIONS
+
+// Config inicial
+INITIALIZATION
+humano=1;
+iScenarioPhase=0;//Objetivo cero
+grupoTemp="temp";
+cityCenterPropiedad="CityCenters";
+cinematico="Movimiento";
+AreaInicialDelCinematic="AreaInicialDelCinematic";//"Movimiento";
+obj1="obj_CrearSoldados";
+obj2="obj_ConquistarTerritorio";
+territoriosDelHumano=0;
+iOleadaActual=0;
+iOleadasTotales=50;
+sMiCC = "CityCenter"; // Nombra tu City Center en el editor como "MiCapitalCenter"
+sAreaSpawnEnemigos = "SpawnEnemigos"; // Crea un area en el editor llamada asi
+Cada60SECONDS = 60;
+
+SetMaxPopCapacity(1, 500);
+SetMaxPopCapacity(2, 500);
+SetMaxPopCapacity(3, 500);
+SetMaxPopCapacity(4, 500);
+
+CreateNamedGroup(grupoTemp);
+AddUnitsByAttributeToGroup(grupoTemp, cityCenterPropiedad, 2, kPlayerMode_Self, NULL);
+//	La camara del cinematic
+  //StopAllScriptSounds();
+  //ClearSubtitle();
+  //ToggleStreamingMusic(false);
+
+	SetCameraDistanceFraction(1, false);
+	SetCameraHeading(90, false);
+	SetCameraLookAtArea( "AreaInicialDelCinematic", false);		
+	SetCameraLookAtArea( "AreaInicialDelCinematic", true);
+    //StartPlayingCinematic(cinematico);
+   
+   LockDiplomaticState(1, 2);
+   LockDiplomaticState(1, 3);
+   LockDiplomaticState(1, 4);
+
+   LockDiplomaticState(2, 3);
+   LockDiplomaticState(2, 4);
+   LockDiplomaticState(2, 1);
+
+   LockDiplomaticState(3, 2);
+   LockDiplomaticState(3, 4);
+   LockDiplomaticState(3, 1);
+
+
+END_INITIALIZATION
+
+//Se corre este Action despues del cinematic.
+//ACTION PreScenInfoPanelHook
+//SCRIPT WORLD
+  //nothing here
+//END_SCRIPT
+//END_ACTION
+
+// Inicializar
+RULE Init ONESHOT
+//if(true)
+if(iScenarioPhase==0 )
+//if (PlayerHasLOSToAnyoneInGroup(2, "temp"))
+  then ConfigInicial
+END_RULE
+
+ACTION ConfigInicial
+    SCRIPT WORLD
+    StartPlayingCinematic(cinematico);
+//DoDelayUntilCinematicTime(5.0);
+	//STEP
+CreateNamedUnitInArea(1, "CitizenM", "Mongo", true, AreaInicialDelCinematic);
+//AttachEffectToUnit("Nombre de la unidad", "Invincibility");
+
+    iScenarioPhase=1;
+    CreateObjectiveDialogBox(obj1, true);
+    
+    //SetMaxEpochUI(12); //Maxima epoca.
+    ToggleFogOfWar(false);
+    AddPlayerResource(1, kResourceType_Food, 2000);
+    AddPlayerResource(1, kResourceType_Wood, 2000);
+    AddPlayerResource(1, kResourceType_Stone, 2000);
+    AddPlayerResource(1, kResourceType_Gold, 2000);
+    AddPlayerResource(1, kResourceType_Iron, 2000);
+    AddPlayerResource(1, kResourceType_Oil, 2000);
+    //AdvancePlayerEpoch(1, 2); // Empieza en Edad Media
+    //lockepoc(1, 2); // Bloquea epoca
+    PrintMessage("Oleada 1 incoming! Preparate.");
+    PrintMessage(obj1);
+    PrintMessage(obj2);
+DebugOutputString("DebugOutputString Mensaje");
+
+AddWidgetListenForSelection("fullmap_close", true);
+FlashWidgetUntilClicked("fullmap_close", true); // Full screen map close
+FlashWidgetUntilClicked("scen_info_panel_close", true); // Scenario Info panel close button
+FlashWidgetForTime("unit_action_build_civilian", 100);
+//Coloca banderillas dinamicamente.
+PlaceFlare( 72, 78, 5, humano, 100 ); //keep the flare up until the flushflare(*) later
+ FlareMiniMap( humano, 72, 78 );
+
+    END_SCRIPT
+END_ACTION
+
+RULE finDeLasOleadas  PERIODICITY 10.0
+if(iOleadaActual>=20 ) 
+//if (NumUnitsInGroup(grupoTemp) > 100)
+then finOleadas
+END_RULE
+
+ACTION finOleadas
+    SCRIPT WORLD
+        //DoDelay(100);
+  //STEP
+ 
+  iScenarioPhase=3;
+  PrintMessage( "Ya pasaron 10 oleadas, sobreviviste" );
+  PrintMessage( iScenarioPhase);
+  SetObjectiveCompleted(obj1);
+   SetObjectiveCompleted(obj2);
+   StopAllScriptSounds();
+    ToggleStreamingMusic(false);
+   WinScenario(); //No se gana con solo ponerlo, debe existir una condicion de gane especial.
+
+    END_SCRIPT
+END_ACTION
+
+// Oleada cada 60s
+RULE OleadaTimer  PERIODICITY 60.0
+if (NumUnitsInGroup(grupoTemp) < 400 )
+//if(iScenarioPhase==1)
+//if (NumUnitsInGroupNotDead(grupoTemp) ==0 )
+then SpawnOleada
+END_RULE
+
+ACTION SpawnOleada
+    SCRIPT WORLD
+    //DoDelay(4.0);
+  //STEP
+  //SetObjectiveCompleted(obj1);
+    iOleadaActual = iOleadaActual + 1;
+    territoriosDelHumano= GetNumTerritoriesForPlayer(1);
+    PrintMessage( "Tus territorios: " );
+    PrintMessage( territoriosDelHumano);
+     PrintMessage( grupoTemp);
+     PrintMessage( NumUnitsInGroup(grupoTemp));
+
+PrintMessage("Oleada actual " );
+PrintMessage( iOleadaActual );
+    //DebugOutputString("Oleada %d/50 " );
+    //DebugOutputString( iOleadaActual);
+//CreateUnitInArea(1, "HeavyInfantry1", true, AreaInicialDelCinematic);
+//CreateUnitInArea(1, "HeavyMounted3", true, AreaInicialDelCinematic);
+
+    CreateGroupedUnitInArea(2, "LightArtillery1", grupoTemp, false, sAreaSpawnEnemigos);
+    CreateGroupedUnitInArea(2, "HeavyMounted2", grupoTemp, false, sAreaSpawnEnemigos);
+    CreateGroupedUnitInArea(2, "LightInfantry", grupoTemp, false, sAreaSpawnEnemigos);
+    CreateGroupedUnitInArea(2, "LightArtillery1", grupoTemp, false, sAreaSpawnEnemigos);
+    CreateGroupedUnitInArea(2, "HeavyMounted3", grupoTemp, false, sAreaSpawnEnemigos);
+    SelectGroup(grupoTemp);
+    MoveSelection(143, 81);
+
+    END_SCRIPT
+END_ACTION
+
+RULE OleadaTimer2  PERIODICITY 60.0
+//if (NumUnitsInGroup(grupoTemp) ==5) 
+//if(iScenarioPhase==1) 
+if( NumUnitsInGroup( grupoTemp ) <10 ) 
+//( CreateNamedGroup( "tmp1" )
+			// && AddUnitsByAttributeToGroup( grupoTemp, cityCenterPropiedad, 2, kPlayerMode_Self, NULL )
+			 //&& ( NumUnitsInGroup( "OleadaSiege" ) >= 1 ))
+
+    then SpawnOleadaPaso2
+END_RULE
+
+ACTION SpawnOleadaPaso2
+    SCRIPT WORLD
+       // DoDelay(4.0);
+  //STEP
+  CreateObjectiveDialogBox(obj2, true);
+  //SetObjectiveCompleted(obj2);
+  PrintMessage("Oleada dos " );
+  iOleadaActual = iOleadaActual + 1;
+    CreateGroupedUnitInArea(2, "HeavyMounted3", grupoTemp, false, sAreaSpawnEnemigos);
+    CreateGroupedUnitInArea(2, "LightArtillery1", grupoTemp, false, sAreaSpawnEnemigos);
+    CreateGroupedUnitInArea(2, "HeavyMounted2", grupoTemp, false, sAreaSpawnEnemigos);
+    CreateGroupedUnitInArea(2, "LightInfantry", grupoTemp, false, sAreaSpawnEnemigos);
+
+    SelectGroup(grupoTemp);
+    PatrolWithSelection(sAreaSpawnEnemigos, "Territorio1", "Territorio2", "Territorio3", "Territorio4", NULL, NULL, NULL);
+    END_SCRIPT
+END_ACTION
+
+
+RULE OleadaTime3   PERIODICITY 40.0 
+if( NumUnitsInGroup( grupoTemp ) <0 ) 
+		then ganar
+END_RULE
+
+ACTION ganar
+    SCRIPT WORLD
+
+ 
+    //WinScenario();
+    //DebugOutputString("Has ganado");
+	PrintMessage( "Has ganado" );
+    //CreateDialogBox( "tx_t1_blank", "Has ganado", false );
+
+	//DoDelay( 3.0 );
+	//STEP
+
+	WinScenario();
+    END_SCRIPT
+END_ACTION
+
+// Derrota si CC muere
+RULE CheckCC  PERIODICITY 60.0
+    if( NumUnitsInGroup( grupoTemp ) >120 )  then LoseScenario
+END_RULE
+
+ACTION LoseScenario
+SCRIPT WORLD
+//CreateDialogBox("tx_t1_blank", "Has perdido", false);
+PrintMessage("Has perdido");
+ END_SCRIPT
+END_ACTION
+

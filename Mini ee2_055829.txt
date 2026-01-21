@@ -1,0 +1,272 @@
+RULES FOR WORLD
+SCENARIO
+
+OBJECTIVE obj_TerritorioObjetivo
+//Se debe elegir la condicion de gane en el editor de escenarios llamada: Script Says So
+   name = "TerritorioObjetivo"
+   desc = "Este territorio esta al otro extremo del mapa"
+   type = 0
+   //starthidden	= 0 ////Oculta el objetivo 
+   ////targetunit1 = "Supply1" //Pone una banderilla en la unidad.
+   ////targetunit2 = "Fortress"
+   ////targetunit_n_Unidad... = "Base"
+   targetlocation1x=7
+   targetlocation1y=55
+END_OBJECTIVE
+
+OBJECTIVE obj_TerritorioColonizable
+
+   name = "TerritorioColonizable"
+   desc = "Puedes construir una ciudad aqui."
+   type = 1
+   starthidden	= 0 ////Oculta el objetivo 
+   ////targetunit1 = "Supply1" //Pone una banderilla en la unidad.
+   ////targetunit2 = "Fortress"
+   ////targetunit_n_Unidad... = "Base"
+   targetlocation1x=6
+   targetlocation1y=16
+END_OBJECTIVE
+
+OBJECTIVE obj_TerritorioProibido
+
+   name = "TerritorioProibido"
+   desc = "No pases por esta zona o causaras que la otra faccin te ataque."
+   type = 1
+   starthidden	= 0 ////Oculta el objetivo 
+   ////targetunit1 = "Supply1" //Pone una banderilla en la unidad.
+   ////targetunit2 = "Fortress"
+   ////targetunit_n_Unidad... = "Base"
+   targetlocation1x=27
+   targetlocation1y=29
+END_OBJECTIVE
+
+OBJECTIVE obj_TerritorioDelJugador2
+
+   name = "TerritorioDelJugador2"
+   desc = "Es el territorio de la otra faccion."
+   type = 1
+   starthidden	= 1 ////Oculta el objetivo 
+   ////targetunit1 = "Supply1" //Pone una banderilla en la unidad.
+   ////targetunit2 = "Fortress"
+   ////targetunit_n_Unidad... = "Base"
+   targetlocation1x=46
+   targetlocation1y=48
+END_OBJECTIVE
+
+///////Informacion general del escenario.
+name = "Mini"
+brief = "Si completas el objetivo 1 ganas."
+victory = "Ganaste la partida."
+loss = "Perdiste la partida."
+hints = "Debes llevar 4 unidades al territorio objetivo."
+historicalInfo = "dxsfh"
+description = "Es un mapa reducido y la otra faccion es neutro"
+date = "2026"
+END_SCENARIO
+
+
+DEFINITIONS
+constant string obj_TerritorioObjetivo
+constant string obj_TerritorioColonizable
+constant string obj_TerritorioProibido
+constant string obj_TerritorioDelJugador2
+
+constant int jugadorHumano
+constant int jugadorDos
+
+cHotInt contadorDeTerritorios
+
+constant string areaTerritorioObjetivo
+constant string areaTerritorioColonizable
+constant string areaTerritorioProibido
+constant string areaTerritorioDelJugador2
+constant string areaMiBase
+
+
+END_DEFINITIONS
+
+
+INITIALIZATION
+
+areaMiBase="MiBase";
+areaTerritorioObjetivo = "TerritorioObjetivo";
+areaTerritorioColonizable = "TerritorioColonizable";
+areaTerritorioProibido = "TerritorioProibido";
+areaTerritorioDelJugador2 = "TerritorioDelJugador2";
+
+jugadorHumano=1;
+jugadorDos=2;
+contadorDeTerritorios=1;
+obj_TerritorioObjetivo = "obj_TerritorioObjetivo";
+obj_TerritorioColonizable = "obj_TerritorioColonizable";
+obj_TerritorioProibido = "obj_TerritorioProibido";
+obj_TerritorioDelJugador2 = "obj_TerritorioDelJugador2";
+
+
+SetMaxEpochUI(4);
+CarveShroudOverTerritory(1, areaTerritorioObjetivo);
+CarveShroudOverTerritory(1, areaTerritorioDelJugador2);
+LockDiplomaticState(3, 2);
+LockDiplomaticState(1, 3);
+//LockDiplomaticState(1, 2);
+SetMaxPopCapacity(1, 200);
+SetPopCapPerCityCenterForPlayer(jugadorHumano, 125);
+
+SetMaxPopCapacity(2, 200);
+SetPopCapPerCityCenterForPlayer(2, 125);
+SetMaxPopCapacity(3, 200);
+SetPopCapPerCityCenterForPlayer(3, 125);
+SetAITauntsEnabled(true);
+
+END_INITIALIZATION
+
+
+//Rules con sus Actions.
+RULE rule_Primero ONESHOT
+if (true) 
+then action_Primero
+////Puedes usar && para unir dos condiciones en una en if(iz = dr && v>c)
+END_RULE
+
+ACTION action_Primero
+SCRIPT WORLD
+
+CreateObjectiveDialogBox(obj_TerritorioObjetivo, true);
+
+CreateNamedUnitInArea(1, "CitizenM", "Mongo",
+true, areaMiBase);
+
+SelectUnit("Mongo");
+PatrolWithSelection(areaMiBase, areaTerritorioColonizable,
+		NULL, NULL, NULL,
+		NULL, NULL, NULL);
+SetCameraLookAt(8, 57, false);
+
+AddPlayerResource( 1, kResourceType_Uranium, 100 * 0.4 );
+
+
+//SelectGroup(NombreDelGrupo);
+//MoveSelection(49.75, 38.75);
+
+
+END_SCRIPT
+END_ACTION
+
+
+RULE rule_Madera ONESHOT
+if (GetAmountOfResourcesCollected(1, kResourceType_Wood) >= 300) 
+then action_RecolectarMadera
+END_RULE
+
+
+ACTION action_RecolectarMadera
+SCRIPT WORLD
+SetObjectiveCompleted(obj_TerritorioObjetivo);
+SetObjectiveUnlocked(obj_TerritorioDelJugador2);
+CreateObjectiveDialogBox(obj_TerritorioDelJugador2, true);
+//SelectUnit("Nombre de la unidad");
+//SetUnitOwnedBy("Nombre de la unidad", 2);
+
+END_SCRIPT
+END_ACTION
+
+RULE rule_Piedra ONESHOT
+if (GetAmountOfResourcesCollected(1, kResourceType_Stone) >= 400) 
+then action_Piedra
+////Puedes usar && para unir dos condiciones en una en if(iz = dr && v>c)
+END_RULE
+
+
+ACTION action_Piedra
+SCRIPT WORLD
+SetObjectiveCompleted(obj_TerritorioDelJugador2);
+SetObjectiveUnlocked(obj_TerritorioColonizable);
+SetObjectiveCompleted(obj_TerritorioColonizable);
+SetObjectiveUnlocked(obj_TerritorioProibido);
+SetObjectiveCompleted(obj_TerritorioProibido);
+END_SCRIPT
+END_ACTION
+
+
+RULE ruleTributoMadera PERIODICITY 60.0
+    if(GetAmountOfResourcesCollected(2, kResourceType_Gold) >= 100) then TributoMadera
+END_RULE
+
+ACTION TributoMadera
+SCRIPT WORLD
+DoDelay( 10.0 );
+STEP
+
+	TributeResource(2, 1, kResourceType_Wood, 20);
+	PrintMessage("10 de madera");
+ END_SCRIPT
+END_ACTION
+
+RULE ruleTributoOro  PERIODICITY 60.0
+    if(GetAmountOfResourcesCollected(3, kResourceType_Gold) >= 100) then TributoOro
+END_RULE
+
+ACTION TributoOro
+SCRIPT WORLD
+DoDelay( 10.0 );
+STEP
+	TributeResource(3, 1, kResourceType_Gold, 20);
+	PrintMessage( "Has recolectado 20 de horo." );
+ END_SCRIPT
+END_ACTION
+
+RULE ruleRecolecto400DeOro
+  //if (!PlayerInGame(2))
+  if (GetAmountOfResourcesCollected(1, kResourceType_Gold) >= 1000) 
+  then actionRecolecto400DeOro
+END_RULE
+
+ACTION actionRecolecto400DeOro
+  SCRIPT WORLD
+
+    PrintMessage( "Has ganado" );
+
+    //SetDiplomaticState(2, 1, kDiplomaticState_Hostile);
+   //ForceSurrenderOffer(2, 1);
+    //WinScenario();
+
+END_SCRIPT
+END_ACTION
+
+
+
+
+
+
+//if (GetNumProducedUnitsByAttribute(1, "Naval") >= 20) 
+
+//RULE Example ONESHOT
+//if (IsObjectiveDialogBoxOpen()
+  //  )
+//then 
+	
+//END_RULE
+
+//IsObjectiveCompleted(NombreDelobjetivo)
+//IsObjectiveFailed(NombreDelobjetivo)
+
+//RULE Example ONESHOT
+//if (IsObjectiveCompleted("Tutorial1_Objective1") &&    
+  //  !IsObjectiveUnlocked("Tutorial1_Objective2")
+//)
+//then accion
+//END_RULE
+
+//AllPrimaryObjectivesCompleted()
+
+//Script_AllSecondaryObjectivesCompleted()
+
+//if (GetDiplomaticState(1, 2) == kDiplomaticState_Hostile )
+//if (GetDiplomaticState(1, 2) == kDiplomaticState_Allied )
+//if (GetDiplomaticState(1, 2) == kDiplomaticState_Neutral)
+
+//EnterAllianceProposal (2, 3, kAllianceDuration_Timed, 45, kAllianceLOSState_Full, kAllianceBorderPerm_Full, kAllianceResRight_Full);
+
+//ForceAlliance (2, 3, kAllianceDuration_UntilWar, 0, kAllianceLOSState_Full, kAllianceBorderPerm_Full, kAllianceResRight_Full);
+
+
